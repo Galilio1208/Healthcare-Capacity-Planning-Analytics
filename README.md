@@ -1,5 +1,7 @@
 # MRI capacity planning across NHS Scotland
 
+[![Verify analysis](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/actions/workflows/analysis.yml/badge.svg?branch=main)](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/actions/workflows/analysis.yml) · [Portfolio](https://galilio1208.github.io/Galilio1208/) · [Business requirements and acceptance tests](BUSINESS_CASE.md) · [Live dashboard](https://galilio1208.github.io/Galilio1208/dashboards/mri.html)
+
 [Saurabh Malik](https://github.com/Galilio1208) · Python · SQLite · Power BI · DAX · Excel · [Download project ZIP](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/archive/refs/heads/main.zip)
 
 **How should a planning team divide 400 extra MRI appointments among 15 providers?** This independent case study uses Public Health Scotland's published waiting lists and activity figures. The additional appointments and staffing limits are planning assumptions.
