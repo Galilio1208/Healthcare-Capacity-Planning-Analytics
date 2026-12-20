@@ -1,0 +1,16 @@
+code,board,long_waits,activity_matches,screened_activity_slots,long_wait_slots,reassigned
+S08000015,Ayrshire and Arran,1,1,1,1,0
+S08000016,Borders,0,0,0,0,0
+S08000017,Dumfries and Galloway,0,0,0,0,0
+S08000019,Forth Valley,13,13,13,7,-6
+S08000020,Grampian,57,39,56,29,-27
+S08000022,Highland,40,13,19,21,2
+S08000024,Lothian,138,60,85,71,-14
+S08000025,Orkney,1,1,1,1,0
+S08000026,Shetland,1,1,1,1,0
+S08000028,Western Isles,44,1,2,2,0
+S08000029,Fife,1,1,1,1,0
+S08000030,Tayside,75,43,62,38,-24
+S08000031,Greater Glasgow and Clyde,569,107,154,225,71
+S08000032,Lanarkshire,0,0,0,0,0
+SB0801,Golden Jubilee National Hospital,5,4,5,3,-2

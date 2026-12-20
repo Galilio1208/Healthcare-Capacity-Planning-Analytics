@@ -11,6 +11,8 @@
 | Demonstrate the value of targeting | At 400 slots and 5%, the dashboard, spreadsheet and Power BI totals must agree on 284 activity matches and 400 long-wait matches. At 2% the dashboard must show 239 under both rules. | Analyst compares the [provider rows](report/allocation.csv) before sign-off. Equal matches at 2% trigger a capacity review. |
 | Protect access | Clinical leads confirm urgency rules and review transport, accessibility and travel time for remote communities. No funded slot replaces routine capacity. | Booking lead holds any disputed sessions and records why. |
 
+Before assigning the 73 appointments that change providers between the two long-wait plans, compare [screened activity and long-wait allocations](report/eligibility.csv). Check whether Greater Glasgow and Clyde can staff 225 appointments, including the 71 above screened activity. If the offer falls short, recalculate with confirmed limits.
+
 ## What to measure
 
 Record the baseline before offering sessions. In a live pilot, retain individual booking data inside the provider's approved system. Share only disclosure-controlled aggregates.

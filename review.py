@@ -51,12 +51,14 @@ def history(db):
 
 def allocate(boards, budget=400, cap_pct=5, policy="long"):
     """Webster apportionment with integer caps, resolving exact ties by board code."""
-    if policy not in ("long", "activity") or budget < 0 or not 0 <= cap_pct <= 100:
+    if (policy not in ("long", "activity", "screened") or type(budget) is not int
+            or budget < 0 or type(cap_pct) is not int or not 0 <= cap_pct <= 100):
         raise ValueError("Check policy, budget and cap")
     weights, caps = {}, {}
     for key, board in boards.items():
         weights[key] = board.over_13w if policy == "long" else board.median_tests
-        eligible = board.over_13w if policy == "long" else board.waiting
+        # Screening changes who is eligible while leaving activity weights intact.
+        eligible = board.waiting if policy == "activity" else board.over_13w
         caps[key] = min(eligible, board.median_tests * cap_pct // 100)
     slots = dict.fromkeys(boards, 0)
     for _ in range(budget):
@@ -82,6 +84,15 @@ def save(file, headers, rows):
         writer.writerows(rows)
 
 
+def replay_cases(months, budget=400, cap_pct=5):
+    """Hold eligibility constant between screened activity and long-wait weighting."""
+    for start, end in zip(months, months[2:]):
+        scores = [matched(allocate(start, budget, cap_pct, rule), end, cap_pct)
+                  for rule in ("activity", "screened", "long")]
+        yield (next(iter(start.values())).month, next(iter(end.values())).month,
+               *scores, sum(allocate(end, budget, cap_pct).values()))
+
+
 def run():
     months = history(warehouse())
     last = months[-1]
@@ -92,10 +103,15 @@ def run():
          [(b.code, b.name, b.waiting, b.over_6w, b.over_13w, b.median_tests, b.median_tests // 20,
            baseline[b.code], plan[b.code])
           for b in sorted(last.values(), key=lambda b: -b.over_13w)])
+    screened = allocate(last, policy="screened")
+    save("eligibility.csv", ["code", "board", "long_waits", "activity_matches",
+                             "screened_activity_slots", "long_wait_slots", "reassigned"],
+         [(k, b.name, b.over_13w, min(baseline[k], b.over_13w), screened[k],
+           plan[k], plan[k] - screened[k]) for k, b in last.items()])
     scenarios = []
     for rate in (2, 5, 8):
         for budget in (200, 400, 600):
-            for rule in ("activity", "long"):
+            for rule in ("activity", "screened", "long"):
                 assigned = allocate(last, budget, rate, rule)
                 possible = matched(assigned, last, rate)
                 scenarios.append((rate, budget, rule, sum(assigned.values()), budget - sum(assigned.values()),
@@ -104,13 +120,8 @@ def run():
                            "expected_at_80pct", "expected_at_90pct"], scenarios)
 
     # Plan on each historical census, then test against a different, later census.
-    replay = []
-    for start, end in zip(months, months[2:]):
-        replay.append((next(iter(start.values())).month, next(iter(end.values())).month,
-                       matched(allocate(start, policy="activity"), end),
-                       matched(allocate(start), end), sum(allocate(end).values())))
-    save("replay.csv", ["plan_as_of", "check_as_of", "activity_matches", "long_wait_matches",
-                        "rematched_at_check_date"], replay)
+    save("replay.csv", ["plan_as_of", "check_as_of", "activity_matches", "screened_matches",
+                        "long_wait_matches", "rematched_at_check_date"], replay_cases(months))
 
     from chart import draw
     draw(ROOT / "report/review.svg", months, plan, baseline)

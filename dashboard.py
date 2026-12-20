@@ -1,9 +1,9 @@
 """Build an offline decision tool with the same allocation code as the report."""
 import csv
 import json
-from statistics import mean
+from decimal import Decimal, ROUND_HALF_UP
 
-from review import ROOT, allocate, history, matched, warehouse
+from review import ROOT, allocate, history, matched, warehouse, replay_cases
 
 
 def read_csv(name):
@@ -22,7 +22,7 @@ def scenarios():
     for cap in (2, 5, 8):
         for budget in (200, 400, 600):
             plan = {}
-            for policy in ('activity', 'long'):
+            for policy in ('activity', 'screened', 'long'):
                 slots = allocate(boards, budget, cap, policy)
                 count = matched(slots, boards, cap)
                 row, = (r for r in report if int(r['cap_pct']) == cap
@@ -33,16 +33,20 @@ def scenarios():
                 plan[policy + 'Count'] = count
             plan['rows'] = [
                 dict(provider=b.name, waits=b.over_13w, ceiling=b.median_tests * cap // 100,
-                     targeted=plan['long'][k], activity=plan['activity'][k])
+                     targeted=plan['long'][k], activity=plan['activity'][k], screened=plan['screened'][k])
                 for k, b in boards.items()
             ]
             plan['rows'].sort(key=lambda r: (-r['targeted'], -r['waits'], r['provider']))
-            del plan['activity'], plan['long']
+            del plan['activity'], plan['screened'], plan['long']
+            plan['history'] = list(replay_cases(months, budget, cap))
+            checks = plan['history']
+            plan['means'] = [
+                str((Decimal(sum(row[i] for row in checks)) / len(checks))
+                    .quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
+                for i in (2, 3, 4)
+            ]
             plans[f'{budget}-{cap}'] = plan
-    replay = read_csv('replay.csv')
-    means = {key: round(mean(int(r[key + '_matches']) for r in replay))
-             for key in ('activity', 'long_wait')}
-    return dict(plans=plans, latest=latest, waits=waits, replay=replay, means=means)
+    return dict(plans=plans, latest=latest, waits=waits)
 
 
 HTML = r"""<!doctype html>
@@ -197,18 +201,20 @@ Service planning <span>Diagnostic imaging</span></div>
 </article>
 </div>
 <article>
-<h2>Would the plan hold up after two months?</h2>
+<h2>Does weighting by long waits make a difference?</h2>
+<p id="comparison"></p>
+<h3>After a two-month delay</h3>
 <p id="replay"></p>
 <details><summary>Review historical checks</summary>
 <div class="scroll">
 <table aria-label="Possible matches two months after planning in 2026">
-<thead><tr><th>Plan date</th><th>Check date</th><th>Long waits</th><th>Activity</th><th>Updated plan</th></tr></thead>
+<thead><tr><th>Plan date</th><th>Check date</th><th>Activity</th><th>Screened activity</th><th>Long waits</th><th>Updated plan</th></tr></thead>
 <tbody id="checks"></tbody>
 </table></div>
 </details>
 <details><summary>How the model works</summary>
 <p>The provider ceiling limits extra slots to a percentage of the median monthly MRI tests in the last three months, rounded down. Confirm staffing and scanner time before committing capacity.</p>
-<p>One rule weights slots by waits of at least 92 days. The other uses recent test activity. Both use Webster apportionment within provider limits. The first stops assigning slots once all eligible waits are covered locally. An activity slot may instead serve a shorter wait.</p>
+<p>The long-wait rule weights slots by waits of at least 92 days. Activity weighting uses recent test volumes. All three rules use Webster apportionment within provider limits. Screened activity and long-wait weighting both stop assigning slots once local long waits are covered. Ordinary activity weighting can still assign slots for shorter waits.</p>
 <p>A possible match means a slot and a long wait coexist at the same provider. Counts represent waiting list entries. They cannot identify individual patients, clinical urgency or actual completions. Attendance is a scenario assumption. Historical checks compare later aggregate lists without following individual entries.</p>
 </details>
 </article>
@@ -231,7 +237,11 @@ function current() {
   return {budget,cap,...data.plans[budget+'-'+cap]};
 }
 function render() {
-  const {budget,cap,rows,longCount:n,activityCount:a} = current();
+  const {budget,cap,rows,longCount:n,activityCount:a,screenedCount,history,means} = current();
+  const moved = rows.reduce((sum,row)=>sum+Math.max(0,row.targeted-row.screened),0);
+  write('comparison',`With activity weights, the count is ${a} before screening and ${screenedCount} after limiting providers to their long waits. Changing the weights to long waits then moves ${moved} slots between providers, with ${n} matches overall.`);
+  write('replay',`Across ${history.length} overlapping checks at ${budget} slots and a ${cap}% ceiling, plans averaged ${means[0]} matches by activity, ${means[1]} by screened activity and ${means[2]} by long waits. The updated plan uses the later waiting list.`);
+  byId('checks').innerHTML=history.map(([start,end,...counts])=>`<tr><td>${date(start)}</td><td>${date(end)}</td>${counts.map(x=>'<td>'+x+'</td>').join('')}</tr>`).join('');
   write('context',`Scotland · ${rows.length} providers · ${date(data.latest)}`);
   write('total',n);
   write('coverage',`${(100*n/data.waits).toFixed(1)}% of ${data.waits} long waits`);
@@ -267,8 +277,8 @@ function render() {
 byId('more').onclick=()=>{expanded=!expanded;render()};
 byId('save').onclick=()=>{
   const {budget,cap,rows} = current();
-  const csv = [['month_end','budget','cap_pct','provider','long_waits','slot_ceiling','long_wait_slots','activity_slots','activity_matches'],
-    ...rows.map(r=>[data.latest,budget,cap,r.provider,r.waits,r.ceiling,r.targeted,r.activity,Math.min(r.activity,r.waits)])]
+  const csv = [['month_end','budget','cap_pct','provider','long_waits','slot_ceiling','long_wait_slots','activity_slots','activity_matches','screened_activity_slots'],
+    ...rows.map(r=>[data.latest,budget,cap,r.provider,r.waits,r.ceiling,r.targeted,r.activity,Math.min(r.activity,r.waits),r.screened])]
     .map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -276,8 +286,6 @@ byId('save').onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
-write('replay',`At 400 slots and a 5% ceiling, ${data.replay.length} historical checks averaged ${data.means.long_wait} possible matches for the long-wait plan and ${data.means.activity} for the activity plan. This comparison stays fixed as you change the scenario above.`);
-byId('checks').innerHTML=data.replay.map(r=>`<tr><td>${date(r.plan_as_of)}</td><td>${date(r.check_as_of)}</td><td>${r.long_wait_matches}</td><td>${r.activity_matches}</td><td>${r.rematched_at_check_date}</td></tr>`).join('');
 choices('budgets',[200,400,600],'');
 choices('rates',[2,5,8],'%');
 render();

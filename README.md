@@ -14,15 +14,29 @@ Save the HTML file and open it in a browser. Try 600 slots with a 5% ceiling, th
 
 [![Interactive planner comparing slot allocations and possible matches for each provider](dashboard.png)](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/raw/refs/heads/main/dashboard.html)
 
-The [Power BI report](powerbi/) uses Power Query and DAX to compare providers in the base case. Download the full project folder and refresh it in Power BI Desktop. In Excel, change the completion rate and cost per allocated slot. The illustrative £140 rate is a planning assumption. The workbook charges for all 400 slots, including any used for shorter waits.
+The [Power BI report](powerbi/) and Excel compare the two original plans. The interactive planner and CSV reports add the screened comparator. Download the full project folder and refresh it in Power BI Desktop. In Excel, change the completion rate and cost per allocated slot. The illustrative £140 rate is a planning assumption. The workbook charges for all 400 slots, including any used for shorter waits.
 
 ## Executive decision memo
 
-**Approve a provisional allocation by long waits, subject to local capacity checks.** Give Greater Glasgow and Clyde first call on 225 slots and Lothian on 71. Issue final bookings only after clinical teams validate the list and confirm staff, scanners and reporting time. [Review all 15 allocations](report/allocation.csv).
+**First cap each provider’s allocation at its eligible long waits.** This change alone raises possible matches from 284 to 400. If booking will take two months, provisionally weight by long waits and offer Greater Glasgow and Clyde 225 slots and Lothian 71. Issue final bookings only after clinical teams validate the list and confirm staff, scanners and reporting time. [Review all 15 allocations](report/allocation.csv).
 
 Scotland had **24,123 open MRI waits** on 31 October 2026. Of these, 4,809 exceeded six weeks and 945 exceeded 13 weeks. The national count above 13 weeks fell from 975 in June to 945 in October. That small change masks a sharp shift. Greater Glasgow and Clyde rose from 318 to 569, while the rest of Scotland fell from 657 to 376.
 
-At the assumed 5% capacity ceiling, allocating by completed tests puts 284 slots where there are enough waits over 13 weeks to use them. Allocating by long waits raises that upper bound to 400. The other 116 activity-based slots could still benefit people with shorter waits. **The advantage depends on which waits the programme aims to reach.**
+### What actually explains the 116 extra matches?
+
+The original comparison changed two things at once. A third rule keeps the activity weights but limits each provider to its 92-day queue. All three rules use 400 slots and the same 5% staffing assumption.
+
+| Allocation | Potential matches now | Mean matches two months later | Glasgow and Clyde slots now |
+| --- | ---: | ---: | ---: |
+| Recent activity, any wait eligible | 284 | 313.4 | 107 |
+| Recent activity, long waits only | 400 | 375.3 | 154 |
+| Long waits as weights, long waits only | 400 | 383.6 | 225 |
+
+**Eligibility explains the full gain on the October list.** Changing the weights then shifts [73 appointments between providers](report/eligibility.csv) without increasing the national count. The 116 slots that miss the target group under ordinary activity allocation could still serve people with shorter waits.
+
+The two-month column averages eight earlier plans tested against later lists, separately from the October snapshot. Weighting by long waits beats screened activity in seven checks, by **8.4 matches on average** across all eight. In April’s plan, screened activity wins by nine. Use a fresh list when possible and challenge the proposed redistribution with local teams.
+
+### How much extra capacity is usable?
 
 | Operating constraint | Potential matches by activity | Potential matches by long waits | Decision |
 |---|---:|---:|---|
@@ -31,19 +45,19 @@ At the assumed 5% capacity ceiling, allocating by completed tests puts 284 slots
 | 5% ceiling, 600 slots | 414 | 533 | Hold 67 slots pending a new capacity offer |
 | 8% ceiling, 600 slots | 414 | 600 | Validate extra staffing and costs before scaling |
 
-At 90% completion, 400 matched appointments would yield **360 completed scans** if all matched waits were eligible. [Explore 18 scenarios](report/scenarios.csv), including 80% completion.
+At 90% completion, 400 matched appointments would yield **360 completed scans** if all matched waits were eligible. [Explore 27 scenarios](report/scenarios.csv), including 80% completion.
 
 ### Where the plan could fail
 
 - **Rural access.** Western Isles has 44 waits over 13 weeks out of 230 open waits, yet its median monthly volume of 52 tests limits it to two extra slots. Ask local teams about visiting capacity, travel support and patient preferences before accepting this split.
-- **Outdated lists.** A two-month delay reduced potential matches to an average of **384 versus 313** for the activity rule across [eight historical comparisons](report/replay.csv). The long-wait rule led in all eight. Refresh the allocation before bookings open. The comparisons use overlapping windows and revised census data, so they measure sensitivity to stale information.
+- **Outdated lists.** A two-month delay reduced potential matches to an average of **384 versus 313** for the activity rule across [eight historical comparisons](report/replay.csv). Both plans restricted to long waits beat ordinary activity in all eight. Refresh the allocation before bookings open. The comparisons use overlapping windows and revised census data, so they measure sensitivity to stale information.
 - **Clinical priority.** Urgent care and individual suitability take precedence over wait duration. Track completed additional scans for eligible long waits, cancellations, displaced routine sessions and new six-week breaches alongside cost per additional scan. Pause expansion if extra sessions displace urgent work.
 
 ## How the model works
 
 1. [SQLite](sql/monthly.sql) separates monthly completed tests from month-end waiting lists. Each board's figures must reconcile in aggregate to Scotland's published totals for every month and wait band. A rolling three-month median of completed tests estimates typical activity.
-2. [Python](review.py) caps additional slots at the chosen percentage of that median, rounded down. The long-wait rule weights each provider by open waits of 92 days or more. The comparator weights providers by median test volume. Both respect the same activity ceiling. The former can allocate up to the size of the long-wait queue and the latter up to the whole waiting list.
-3. Both rules use **Webster apportionment** with caps. For every available slot, choose the eligible provider with the lowest `(2 × allocated + 1) / weight`. Break exact ties by board code. This minimises the sum of squared allocations divided by weight at a fixed assigned volume, keeping shares proportional where caps allow.
+2. [Python](review.py) caps additional slots at the chosen percentage of that median, rounded down. The long-wait rule weights each provider by open waits of 92 days or more. The comparator weights providers by median test volume. Both respect the same activity ceiling. Screened activity keeps the same activity weights but restricts slots to the long-wait queue, as the long-wait rule does. Ordinary activity can allocate up to the whole waiting list.
+3. All three rules use **Webster apportionment** with caps. For every available slot, choose the eligible provider with the lowest `(2 × allocated + 1) / weight`. Break exact ties by board code. This minimises the sum of squared allocations divided by weight at a fixed assigned volume, keeping shares proportional where caps allow.
 4. For each provider, potential matches equal the minimum of allocated slots, open long waits and the applicable activity ceiling. The historical check freezes the proposed split at month *t* and recalculates that minimum using counts and ceilings at *t + 2*. The final replay column shows the upper bound from reallocating at the later date.
 
 Waiting lists count **waits**, potentially several per person. Aggregates cannot identify which waits persist, what would have happened under routine care, or whether an additional session could be staffed. Actual impact requires follow-up on bookings and incremental completions. The 13-week cutoff defines this exercise's priority group.
@@ -61,7 +75,7 @@ python powerbi/refresh.py --check
 python -m unittest discover -s tests -v
 ```
 
-The review validates the inputs and regenerates the three CSV reports and [decision graphic](report/review.svg). Tests cover missing counts, duplicate rows, age-band reconciliation, caps, allocation optimality and historical results.
+The review validates the inputs and regenerates the four CSV reports and [decision graphic](report/review.svg). Tests cover missing counts, duplicate rows, age-band reconciliation, caps, allocation optimality and historical results.
 
 ## Data and attribution
 
