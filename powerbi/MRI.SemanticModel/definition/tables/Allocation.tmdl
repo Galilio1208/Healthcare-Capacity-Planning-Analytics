@@ -33,6 +33,26 @@ table Allocation
 		formatString: +#,0;-#,0;0
 		lineageTag: 45923dca-0221-5f1a-af12-84938915256c
 
+	measure 'Screened matches' = SUMX(Allocation, MIN(Allocation[over_13w], Allocation[screened_slots]))
+		formatString: #,0
+		lineageTag: 0358b68d-4910-4ad3-91d2-d0ca928aa8fc
+
+	measure 'Screening gain' = [Screened matches] - [Activity matches]
+		formatString: #,0
+		lineageTag: 5e591829-e182-4b64-b279-ee475638d043
+
+	measure 'Weighting gain' = [Priority matches] - [Screened matches]
+		formatString: +#,0;-#,0;0
+		lineageTag: 750f06eb-7fda-4f1e-9314-fea758e25331
+
+	measure 'Net shift' = SUM(Allocation[long_wait_slots]) - SUM(Allocation[screened_slots])
+		formatString: +#,0;-#,0;0
+		lineageTag: 0d5a3f29-9c41-498e-a742-8e1bb82a8e76
+
+	measure 'Incoming slots' = SUMX(Allocation, MAX(0, Allocation[long_wait_slots] - Allocation[screened_slots]))
+		formatString: #,0
+		lineageTag: 5e1ac6c2-e858-4485-b0ad-fa3e73ec0534
+
 	column code
 		dataType: string
 		lineageTag: e2e315e5-bdae-599a-b4cd-34ae6c1b0e38
@@ -87,29 +107,35 @@ table Allocation
 		summarizeBy: none
 		sourceColumn: long_wait_slots
 
+	column screened_slots
+		dataType: int64
+		lineageTag: d88ec014-7c59-4913-b79a-7e1ccbca0c1c
+		summarizeBy: none
+		sourceColumn: screened_slots
+
 	partition Allocation = m
 		mode: import
 		source =
 				let
 				    Data = #table(
-				        type table [code = text, board = text, waiting = Int64.Type, over_6w = Int64.Type, over_13w = Int64.Type, median_tests = Int64.Type, cap_5pct = Int64.Type, activity_slots = Int64.Type, long_wait_slots = Int64.Type],
+				        type table [code = text, board = text, waiting = Int64.Type, over_6w = Int64.Type, over_13w = Int64.Type, median_tests = Int64.Type, cap_5pct = Int64.Type, activity_slots = Int64.Type, long_wait_slots = Int64.Type, screened_slots = Int64.Type],
 				        {
 				            // CSV rows begin
-				            {"S08000031", "Greater Glasgow and Clyde", 7339, 1561, 569, 4519, 225, 107, 225},
-				            {"S08000024", "Lothian", 3668, 633, 138, 2511, 125, 60, 71},
-				            {"S08000030", "Tayside", 2862, 789, 75, 1826, 91, 43, 38},
-				            {"S08000020", "Grampian", 2176, 391, 57, 1642, 82, 39, 29},
-				            {"S08000028", "Western Isles", 230, 121, 44, 52, 2, 1, 2},
-				            {"S08000022", "Highland", 993, 372, 40, 546, 27, 13, 21},
-				            {"S08000019", "Forth Valley", 1149, 187, 13, 892, 44, 21, 7},
-				            {"SB0801", "Golden Jubilee National Hospital", 285, 56, 5, 172, 8, 4, 3},
-				            {"S08000015", "Ayrshire and Arran", 1297, 149, 1, 1003, 50, 24, 1},
-				            {"S08000025", "Orkney", 74, 18, 1, 73, 3, 2, 1},
-				            {"S08000026", "Shetland", 90, 43, 1, 98, 4, 2, 1},
-				            {"S08000029", "Fife", 1473, 221, 1, 1408, 70, 33, 1},
-				            {"S08000016", "Borders", 368, 1, 0, 568, 28, 13, 0},
-				            {"S08000017", "Dumfries and Galloway", 411, 8, 0, 389, 19, 9, 0},
-				            {"S08000032", "Lanarkshire", 1708, 259, 0, 1240, 62, 29, 0}
+				            {"S08000031", "Greater Glasgow and Clyde", 7339, 1561, 569, 4519, 225, 107, 225, 154},
+				            {"S08000024", "Lothian", 3668, 633, 138, 2511, 125, 60, 71, 85},
+				            {"S08000030", "Tayside", 2862, 789, 75, 1826, 91, 43, 38, 62},
+				            {"S08000020", "Grampian", 2176, 391, 57, 1642, 82, 39, 29, 56},
+				            {"S08000028", "Western Isles", 230, 121, 44, 52, 2, 1, 2, 2},
+				            {"S08000022", "Highland", 993, 372, 40, 546, 27, 13, 21, 19},
+				            {"S08000019", "Forth Valley", 1149, 187, 13, 892, 44, 21, 7, 13},
+				            {"SB0801", "Golden Jubilee National Hospital", 285, 56, 5, 172, 8, 4, 3, 5},
+				            {"S08000015", "Ayrshire and Arran", 1297, 149, 1, 1003, 50, 24, 1, 1},
+				            {"S08000025", "Orkney", 74, 18, 1, 73, 3, 2, 1, 1},
+				            {"S08000026", "Shetland", 90, 43, 1, 98, 4, 2, 1, 1},
+				            {"S08000029", "Fife", 1473, 221, 1, 1408, 70, 33, 1, 1},
+				            {"S08000016", "Borders", 368, 1, 0, 568, 28, 13, 0, 0},
+				            {"S08000017", "Dumfries and Galloway", 411, 8, 0, 389, 19, 9, 0, 0},
+				            {"S08000032", "Lanarkshire", 1708, 259, 0, 1240, 62, 29, 0, 0}
 				            // CSV rows end
 				        }
 				    )

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Scottish MRI capacity   /   400 extra appointments",
+                    "value": "Scottish MRI capacity   /   National budget of 400 slots",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "23pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "31 October 2026     •     Local ceiling of 5% of recent monthly tests     •     Select a provider to compare both plans",
+                    "value": "31 October 2026     •     Ceiling of 5% of recent monthly tests     •     Select a provider to compare three plans",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "13pt",

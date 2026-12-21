@@ -1,0 +1,4 @@
+role 'Glasgow provider demo'
+	modelPermission: read
+
+	tablePermission Allocation = Allocation[code] = "S08000031"

@@ -55,11 +55,11 @@ Proposed user acceptance tests for the October release follow.
 | M2 · As planner I need to isolate the effect of eligibility | Compare all three rules under identical constraints | At 5% and 400 slots, [scenarios](report/scenarios.csv) show 284 activity matches, 400 screened and 400 long-weighted |
 | M3 · As operations lead I need to see transfers | Report signed changes and unassigned slots | In [provider S08000031](report/eligibility.csv), 154 becomes 225. At 600 slots and 5%, [both screened plans](report/scenarios.csv) leave 67 unassigned |
 | M4 · As booking lead I need to assess delays | Recheck frozen allocations against the census two months later | The [30 April plan checked on 30 June](report/replay.csv) yields 393 screened activity matches and 384 long-weighted matches. Retain this exception |
-| M5 · As finance lead I need the spend tied to qualifying scans | Reconcile the two original plans to the workbook | [Workbook checks](tests/test_workbook.py) verify D6 and D7 at 284 and 400 matches, E7 at 360 expected scans and F7 at £56,000 |
+| M5 · As finance lead I need the spend tied to qualifying scans | Reconcile all three plans to the workbook | [Workbook checks](tests/test_workbook.py) verify D6:D8 at 284, 400 and 400 matches, E7:E8 at 360 expected scans and F6:F8 at £56,000 |
 
 ## Pilot economics and rollout
 
-At an illustrative **£140 per funded slot**, 400 slots cost **£56,000** under either original plan. At 90% completion, 400 possible matches imply 360 qualifying scans at £155.56 each. At 80%, that rises to £175 per qualifying scan. Finance should price reporting, travel and overtime before approving the offer. Slots serving shorter waits can still deliver care.
+At an illustrative **£140 per funded slot**, 400 slots cost **£56,000** under each plan. At 90% completion, 400 possible matches imply 360 qualifying scans at £155.56 each. At 80%, that rises to £175 per qualifying scan. Finance should price reporting, travel and overtime before approving the offer. Slots serving shorter waits can still deliver care.
 
 1. **Shadow review.** Reproduce the [eligibility tests](tests/test_eligibility.py). Confirm Greater Glasgow and Clyde can staff 71 extra slots above screened activity. Review rural access locally.
 2. **Limited release.** Refresh the census, record baseline routine and urgent activity and release only confirmed sessions. At a 2% ceiling, hold the 161 unassigned slots in the long-wait plan.

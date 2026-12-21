@@ -65,11 +65,25 @@
                       "Entity": "Allocation"
                     }
                   },
-                  "Property": "Slots moved"
+                  "Property": "Screening gain"
                 }
               },
-              "queryRef": "Allocation.Slots moved",
-              "nativeQueryRef": "Slots moved"
+              "queryRef": "Allocation.Screening gain",
+              "nativeQueryRef": "Screening gain"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Allocation"
+                    }
+                  },
+                  "Property": "Net shift"
+                }
+              },
+              "queryRef": "Allocation.Net shift",
+              "nativeQueryRef": "Net shift"
             },
             {
               "field": {
@@ -149,7 +163,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Priority plan   /   Slots moved relative to the activity plan'"
+                  "Value": "'Provider impact   /   Net shift from screened to priority'"
                 }
               }
             },

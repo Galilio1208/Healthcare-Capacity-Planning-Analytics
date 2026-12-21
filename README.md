@@ -2,6 +2,8 @@
 
 [![Verify analysis](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/actions/workflows/analysis.yml/badge.svg?branch=main)](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/actions/workflows/analysis.yml) · [Portfolio](https://galilio1208.github.io/Galilio1208/) · [Business requirements and acceptance tests](BUSINESS_CASE.md) · [Live dashboard](https://galilio1208.github.io/Galilio1208/dashboards/mri.html)
 
+[Interactive case study](https://galilio1208.github.io/Galilio1208/cases/mri.html) · [2-minute walkthrough](https://galilio1208.github.io/Galilio1208/cases/mri.html#film) · [Implementation guide](IMPLEMENTATION.md)
+
 [Saurabh Malik](https://github.com/Galilio1208) · Python · SQLite · Power BI · DAX · Excel · [Download project ZIP](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/archive/refs/heads/main.zip)
 
 **How should a planning team divide 400 extra MRI appointments among 15 providers?** This independent case study uses Public Health Scotland's published waiting lists and activity figures. The additional appointments and staffing limits are planning assumptions.
@@ -10,13 +12,13 @@
 
 ## Explore the allocation
 
-[Download the interactive planner](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/raw/refs/heads/main/dashboard.html) · [Power BI project](powerbi/) · [Excel cost model](MRI.xlsx) · [Approval checklist](HANDOVER.md)
+[Download the interactive planner](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/raw/refs/heads/main/dashboard.html) · [Power BI project](powerbi/) · [Provider row-level security demo](powerbi/README.md#test-provider-row-level-security) · [Excel cost model](MRI.xlsx) · [Approval checklist](HANDOVER.md)
 
 Save the HTML file and open it in a browser. Try 600 slots with a 5% ceiling, then raise it to 8%. The difference shows where provider capacity limits the value of buying more appointments.
 
 [![Interactive planner comparing slot allocations and possible matches for each provider](dashboard.png)](https://github.com/Galilio1208/Healthcare-Capacity-Planning-Analytics/raw/refs/heads/main/dashboard.html)
 
-The [Power BI report](powerbi/) and Excel compare the two original plans. The interactive planner and CSV reports add the screened comparator. Download the full project folder and refresh it in Power BI Desktop. In Excel, change the completion rate and cost per allocated slot. The illustrative £140 rate is a planning assumption. The workbook charges for all 400 slots, including any used for shorter waits.
+The [Power BI report](powerbi/), Excel and the planner compare all three rules. In the planner, switch the provider markers to **Screened activity** to see how the proposed distribution changes once all slots are reserved for long waits. Download the full project folder and refresh it in Power BI Desktop. In Excel, change the completion rate and cost per allocated slot. The illustrative £140 rate is a planning assumption. The workbook charges for all 400 slots, including any used for shorter waits.
 
 ## Executive decision memo
 

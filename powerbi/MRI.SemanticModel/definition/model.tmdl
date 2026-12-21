@@ -9,3 +9,5 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 annotation PBI_QueryOrder = ["Allocation"]
 
 ref table Allocation
+
+ref role 'Glasgow provider demo'

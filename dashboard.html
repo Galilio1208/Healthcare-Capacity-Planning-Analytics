@@ -61,6 +61,8 @@ i{background:var(--rust);height:14px;width:3px}
 .compare{margin:25px 0 0;font-size:14px}
 .bar{background:#edf3f3;height:17px;margin:7px 0 15px;border-radius:4px;overflow:hidden}
 .bar div{background:var(--green);height:100%}
+#screen{background:#39649b}
+#benchmark{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px;background:white;max-width:165px}
 #act{background:repeating-linear-gradient(-45deg,#7c9198,#7c9198 5px,#97aab0 5px,#97aab0 8px)}
 .note{border-top:1px solid var(--line);padding-top:20px;margin-top:23px}
 .note h3{display:flex;align-items:center;gap:8px;color:var(--green)}
@@ -129,7 +131,7 @@ Service planning <span>Diagnostic imaging</span></div>
 <article>
 <h2>Extra slots by provider</h2>
 <p>Ranked by slots allocated to waits of 92 days or more.</p>
-<div class="legend"><span><mark></mark>Long-wait allocation</span><span><i></i>Activity allocation</span></div>
+<div class="legend"><span><mark></mark>Long-wait allocation</span><span><i></i><select id="benchmark" aria-label="Compare provider allocations with"><option value="activity">Recent activity</option><option value="screened">Screened activity</option></select></span></div>
 <div id="providers"></div>
 <button id="more" aria-expanded="false" aria-controls="providers"></button>
 </article>
@@ -139,6 +141,8 @@ Service planning <span>Diagnostic imaging</span></div>
 <div class="compare">
 <div class="flex spread">Long waits <strong id="longLabel"></strong></div>
 <div class="bar"><div id="long"></div></div>
+<div class="flex spread">Screened activity <strong id="screenLabel"></strong></div>
+<div class="bar"><div id="screen"></div></div>
 <div class="flex spread">Recent activity <strong id="actLabel"></strong></div>
 <div class="bar"><div id="act"></div></div>
 </div>
@@ -198,7 +202,7 @@ function render() {
   write('free',budget-n);
   write('used',`${n} of ${budget} assigned`);
   write('expected',Number((n*.9).toFixed(1)));
-  for(const [id,count] of [['act',a],['long',n]]) {
+  for(const [id,count] of [['act',a],['long',n],['screen',screenedCount]]) {
     write(id+'Label',count+' / '+budget);
     byId(id).style.width = 100*count/budget+'%';
   }
@@ -208,21 +212,23 @@ function render() {
   write('advice',n<budget
     ? `Local limits leave ${budget-n} slots unassigned. Raising the ceiling from ${cap}% to ${cap===2?5:8}% could match ${other-n} more waits. Check staffing before increasing the budget.`
     : `Confirm ${top.targeted} slots with ${top.provider} first. This provider accounts for ${Math.round(top.targeted/n*100)}% of the plan. Recheck the list before releasing appointments.`);
-  const scale = Math.max(...rows.map(r=>Math.max(r.targeted,r.activity)));
+  const compare = byId('benchmark').value;
+  const scale = Math.max(...rows.map(r=>Math.max(r.targeted,r[compare])));
   byId('providers').replaceChildren();
   for(const r of rows.slice(0,expanded?rows.length:6)) {
     const row=document.createElement('div');
     row.className='row';
-    row.title=`${r.provider} · ${r.waits} long waits · ${r.ceiling} slot ceiling · ${r.targeted} targeted slots vs ${r.activity} by activity`;
+    row.title=`${r.provider} · ${r.waits} long waits · ${r.ceiling} slot ceiling · ${r.targeted} targeted slots vs ${r.activity} by activity and ${r.screened} by screened activity`;
     row.setAttribute('role','img');
     row.setAttribute('aria-label',row.title);
-    row.innerHTML=`<em></em><div><mark style="width:${r.targeted/scale*100}%"></mark><i style="left:${r.activity/scale*100}%"></i></div><b>${r.targeted}</b>`;
+    row.innerHTML=`<em></em><div><mark style="width:${r.targeted/scale*100}%"></mark><i style="left:${r[compare]/scale*100}%"></i></div><b>${r.targeted}</b>`;
     row.querySelector('em').textContent = r.provider;
     byId('providers').append(row);
   }
   write('more',expanded?'Show top six ↑':`Show all ${rows.length} providers ↓`);
   byId('more').setAttribute('aria-expanded',expanded);
 }
+byId('benchmark').onchange=render;
 byId('more').onclick=()=>{expanded=!expanded;render()};
 byId('save').onclick=()=>{
   const {budget,cap,rows} = current();

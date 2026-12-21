@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Public Health Scotland   /   Each match is a slot that could serve one long wait. Clinical review and staffing confirmation are still required.",
+                    "value": "Public Health Scotland   /   Screening limits activity allocations to long waits. Priority also weights by long waits. Incoming slots count positive shifts only.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "11pt",

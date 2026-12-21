@@ -29,7 +29,15 @@ class ExcelReleaseTest(unittest.TestCase):
         with (ROOT / "report/allocation.csv").open(newline="", encoding="utf-8") as source:
             rows = list(csv.DictReader(source))
         self.assertEqual(len(rows), 15)
+        with (ROOT / "report/eligibility.csv").open(newline="", encoding="utf-8") as source:
+            screened = {r["code"]: r for r in csv.DictReader(source)}
+        self.assertEqual(set(screened), {r["code"] for r in rows})
         for i, row in enumerate(rows, start=13):
+            comparison = screened[row["code"]]
+            slots = int(comparison["screened_activity_slots"])
+            self.assertEqual(values[f"J{i}"], slots)
+            self.assertEqual(values[f"K{i}"], min(slots, int(row["over_13w"]), int(row["cap_5pct"])))
+            self.assertEqual(values[f"L{i}"], int(comparison["reassigned"]))
             self.assertEqual(values[f"B{i}"], row["board"])
             for col, field in zip("CDEF", ["over_13w", "cap_5pct", "activity_slots", "long_wait_slots"]):
                 self.assertEqual(values[f"{col}{i}"], int(row[field]))
@@ -37,3 +45,5 @@ class ExcelReleaseTest(unittest.TestCase):
                 self.assertEqual(values[f"{col}{i}"], min(int(row["over_13w"]), int(row[field])))
         self.assertEqual([values[c] for c in ["D6", "D7", "E7", "F7", "I28"]],
                          [284, 400, 360, 56000, 116])
+        self.assertEqual([values[c] for c in ["D8", "E8", "F8", "J28", "K28", "L28"]],
+                         [400, 360, 56000, 400, 400, 73])

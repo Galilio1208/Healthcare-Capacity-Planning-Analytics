@@ -55,6 +55,20 @@
                       "Entity": "Allocation"
                     }
                   },
+                  "Property": "Screened matches"
+                }
+              },
+              "queryRef": "Allocation.Screened matches",
+              "nativeQueryRef": "Screened matches"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Allocation"
+                    }
+                  },
                   "Property": "Priority matches"
                 }
               },
